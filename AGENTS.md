@@ -7,3 +7,9 @@ De-duplication rule: Treat Cambridge MLMI as the spine; only pull non-redundant 
 Guided coursework rule: For every coding assignment (Python, PyTorch, TensorFlow, or R), create a companion lab guide that breaks the task into step-by-step milestones with hints and expected tensor shapes/outputs—plus a separate SOLUTIONS or verification check rather than spoiling the whole assignment upfront.
 
 Write boundary: Only create or modify files inside ml-masters-textbook; treat all other attached repositories as read-only.
+
+## Self-Review & Verification (before asking to Commit)
+- **File boundaries:** Confirm only intended files in `ml-masters-textbook` were created or edited.
+- **No fabricated coverage:** Report exact file counts read vs. skipped (images, PDFs, binaries). Never invent `.R`/TensorFlow/code tasks that don't exist in the source.
+- **Source errata & gaps:** Explicitly flag any typos, live code bugs, or equations trapped in PNGs so they are fixed before drafting chapters.
+- **Audit summary:** End every run with a short 3–5 bullet checklist of what was verified and any ambiguities needing my decision.
