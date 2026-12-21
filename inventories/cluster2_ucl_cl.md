@@ -529,3 +529,19 @@ Per `AGENTS.md`, Cambridge MLMI serves as the textbook spine. Cluster 2 contribu
   - `mlphysical`: Carl Henrik Ek's 5 core theoretical sessions (Beliefs, GP foundations, BayesOpt theory, RL, Probabilistic Numerics/Evidence) live in `notes/*.pdf` & `slides/l48-mlpw-*.pdf` (plus hidden HTML comment for PN).
   - `ucl-machine-learning-msc`: All lecture theory for `comp0078` (9 PDFs), `comp0082` (27 PDFs, 0 code), `comp0086` (7 PDFs), `comp0087` (2 PDFs, 0 code), `comp0124` (7 PDFs), `comp0137` (20 PPTXs + 7 PDFs), `comp0168` (8 PDFs, incl. Week 3 Numerical Integration), `comp0171` (25 PDFs), `comp0197` (10 PDFs).
   - `UCL-MSc-Data-Science-and-Machine-Learning`: 104 lecture/coursework/report PDFs across all 8 modules (notably `COMP0081` CW2 & `COMP0084` CW2 have no code at all).
+
+---
+
+## 10. [PDF/PPTX] Lecture-Slide Extraction Pass — STATUS: BLOCKED (no content extracted)
+
+**Attempted:** targeted text extraction of mlphysical (22 PDFs + 2 PPTX), comp0171 (25 PDFs), comp0137 (20 PPTX + 7 PDFs), comp0082 (27 PDFs), comp0086 (7 PDFs), comp0087 (2 PDFs) ≈ 112 files.
+
+**Blocker:** the sandbox has no network route to PyPI or the Ubuntu apt mirrors (`pip install pypdf pdfplumber python-pptx` → `No matching distribution`; `apt-get install poppler-utils` → `Temporary failure resolving`). No `pdftotext`, `mutool`, `qpdf`, `tesseract`, PyMuPDF or PyPDF2 present. A stdlib-only fallback (zipfile/XML for PPTX; zlib + text-operator parsing for PDFs) was started but was too slow and was stopped at the user's instruction before producing any validated output.
+
+**Counts for this pass:** read **0** / skipped **~112** (all remain "present, not text-extracted" exactly as in Section 1). No scanned/image-only PDF classification was possible, and **no [PDF/PPTX]-tagged content is claimed**. Section 9 "Priority 3" gaps (Ek's 5 PDF-only sessions, comp0171 slides, comp0137 PPTX, etc.) therefore remain open.
+
+### Self-Review & Audit Summary (updated)
+- **File boundaries:** only `inventories/cluster2_ucl_cl.md` is modified in `ml-masters-textbook`.
+- **Read vs skipped:** unchanged from Section 1 (PDFs 246 and PPTXs 22 still skipped); this pass added 0 reads.
+- **No fabrication:** nothing in this file is derived from PDF/PPTX bodies.
+- **Decision needed:** provide PDF-capable tooling (allow PyPI/apt, or supply pre-extracted text) to unblock.
