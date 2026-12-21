@@ -24,6 +24,8 @@ Across all 6 repositories (excluding `.git/`), there are **5,470 files**. Every 
 ‡ Plus `_lamd/lectures.csv` and `_lamd/worksheets.csv` verified directly.  
 § All 24 `.ipynb_checkpoints` in `4M24` were checked for metadata: all are older drafts of the 12 top-level notebooks plus 3 figure/convergence scratch notebooks (`Figure_IS`, `Figure_MC`, `Lecture_3_convergence`); no missing lectures (Lectures 4, 9, 13) exist in checkpoints.
 
+*Note: The table above records the **initial text/code-only baseline** (`363` readable read, `246` PDFs & `22` PPTXs skipped). Updated post-PDF/PPTX counts after extracting 90 targeted lecture files (67 PDFs read, 1 scanned/image-only PDF flagged, 22 PPTXs read, 178 out-of-scope PDFs still skipped) are reconciled in **Section 10.7 (Self-Review & Audit Summary)**.*
+
 ### Ground-Truth Technology & Format Inventory (Zero Fabrication Check)
 - **`.tex` files:** **0** across all 6 repositories.
 - **`.R` / `.Rmd` files:** **0** across all 6 repositories (even `STAT0032` is 100% Python).
@@ -532,16 +534,227 @@ Per `AGENTS.md`, Cambridge MLMI serves as the textbook spine. Cluster 2 contribu
 
 ---
 
-## 10. [PDF/PPTX] Lecture-Slide Extraction Pass — STATUS: BLOCKED (no content extracted)
+## 10. [PDF/PPTX] Targeted Lecture-Slide Extraction Pass
 
-**Attempted:** targeted text extraction of mlphysical (22 PDFs + 2 PPTX), comp0171 (25 PDFs), comp0137 (20 PPTX + 7 PDFs), comp0082 (27 PDFs), comp0086 (7 PDFs), comp0087 (2 PDFs) ≈ 112 files.
+### 10.0 Tooling & Extraction Status Summary
 
-**Blocker:** the sandbox has no network route to PyPI or the Ubuntu apt mirrors (`pip install pypdf pdfplumber python-pptx` → `No matching distribution`; `apt-get install poppler-utils` → `Temporary failure resolving`). No `pdftotext`, `mutool`, `qpdf`, `tesseract`, PyMuPDF or PyPDF2 present. A stdlib-only fallback (zipfile/XML for PPTX; zlib + text-operator parsing for PDFs) was started but was too slow and was stopped at the user's instruction before producing any validated output.
+- **PDF extraction (`pypdf` 7.4.2):** Because `pypi.org` and Ubuntu `apt` mirrors are unreachable in the sandbox, pure-Python `pypdf` (`--depth 1` from `https://github.com/py-pdf/pypdf.git`) was cloned into the scratch directory (never inside `ml-masters-textbook`) and executed over all 68 target PDFs. Select core PDFs (`mlphysical/notes/01_introduction.pdf`, `02_gaussianprocesses.pdf`, `03_sequentialdecisionmaking.pdf`, `practical-gaussian-processes.pdf`) were also visually inspected page-by-page via PDF rendering to verify exact equations, code, and errata.
+- **PPTX extraction (stdlib OOXML):** `python-pptx` requires `lxml` (unavailable offline), so all 22 `.pptx` archives were parsed directly with Python stdlib `zipfile` + `xml.etree.ElementTree`, extracting slide text (`ppt/slides/slideN.xml` `<a:t>`), speaker notes (`ppt/notesSlides/notesSlideN.xml`), Office Math (`<m:oMath>` `<m:t>`), and counts of embedded images, `.emf`/`.wmf` vector objects, and OLE objects.
+- **Exact Target Scope:** **90 files** = **68 PDFs** + **22 PPTXs** (100% of `mlphysical` PDFs/PPTXs, 100% of `comp0171` PDFs, 100% of `comp0137` PPTXs/PDFs, plus official lecture PDFs in `comp0082`, `comp0086`, and `comp0087`). Out-of-scope PDFs (178: 74 remaining in `ucl-machine-learning-msc` + 104 in `UCL-MSc-DSML`) were untouched.
 
-**Counts for this pass:** read **0** / skipped **~112** (all remain "present, not text-extracted" exactly as in Section 1). No scanned/image-only PDF classification was possible, and **no [PDF/PPTX]-tagged content is claimed**. Section 9 "Priority 3" gaps (Ek's 5 PDF-only sessions, comp0171 slides, comp0137 PPTX, etc.) therefore remain open.
+| Repository / Module | Kind | Targeted | `ok` | `partial-or-sparse` | `scanned-or-image-only` | `failed` | Duplicate Notes |
+|---|---|---:|---:|---:|---:|---:|---|
+| `mlphysical` | PDF | 22 | 16 | 6 | 0 | 0 | `_practicals/bin/` are older 2020/2021 drafts, not byte-identical |
+| `mlphysical` | PPTX | 2 | 2 | 0 | 0 | 0 | `2022-11-17_ice-sheet.pptx` has 28 OMML equations |
+| `comp0171-bayesian-deep-learning` | PDF | 25 | 23 | 2 | 0 | 0 | 2 sparse files are handwritten Week 9 notes w/ degraded OCR |
+| `comp0137-machine-vision` | PDF | 7 | 7 | 0 | 0 | 0 | `lecture-notes-official/MoGCribSheet.pdf` == `cs-labs/02_PracticalMixGauss/MoGCribSheet.pdf` (SHA256) |
+| `comp0137-machine-vision` | PPTX | 20 | 20 | 0 | 0 | 0 | 6 decks contain `.emf`/`.wmf` vector equations/diagrams |
+| `comp0082-bioinformatics` (lectures only) | PDF | 11 | 11 | 0 | 0 | 0 | 16 non-lecture PDFs (12 papers, 3 past papers, 1 CW) skipped |
+| `comp0086-probabilistic-unsupervised-learning` (lectures only) | PDF | 1 | 1 | 0 | 0 | 0 | 6 non-lecture PDFs (4 past papers, 2 summative) skipped |
+| `comp0087-statistical-natural-language-processing` (lectures only) | PDF | 2 | 1 | 0 | 1 | 0 | `week1-nlp-basics.pdf`: 47 pp, 47 raster images, 0 chars |
+| **TOTAL TARGETED** | **PDF + PPTX** | **90** | **81** | **8** | **1** | **0** | **67 PDFs read + 1 scanned PDF skipped + 22 PPTXs read** |
 
-### Self-Review & Audit Summary (updated)
-- **File boundaries:** only `inventories/cluster2_ucl_cl.md` is modified in `ml-masters-textbook`.
-- **Read vs skipped:** unchanged from Section 1 (PDFs 246 and PPTXs 22 still skipped); this pass added 0 reads.
-- **No fabrication:** nothing in this file is derived from PDF/PPTX bodies.
-- **Decision needed:** provide PDF-capable tooling (allow PyPI/apt, or supply pre-extracted text) to unblock.
+---
+
+### 10.1 Flagged Scanned / Image-Only PDFs, Degraded-OCR Notes & Image-Trapped Equations
+
+| Status / Risk | File | Pages / Slides | Metrics | Diagnostic Note |
+|---|---|---:|---|---|
+| **SCANNED / IMAGE-ONLY (UNREAD)** | `ucl-machine-learning-msc/comp0087-statistical-natural-language-processing/lecture-notes-official/week1-nlp-basics.pdf` | 47 pp | 0.0 w/p, 0 chars, 47 images | Rasterized slide deck (`cairo 1.18.2`, 1 image/page, empty text layer). **ZERO content extracted or claimed.** |
+| **Handwritten + degraded OCR** | `ucl-machine-learning-msc/comp0171-bayesian-deep-learning/lectures-notes-official/week-9-active-learning.pdf` | 8 pp | 9.8 w/p, 61.4 c/p, 1 img | Handwritten notes with garbled OCR (e.g., `"EntropyandInfantry Bernoill"`, mangled BALD mutual-info equations). Partial topic recovery only (Entropy, Mutual Info, Active Learning, BALD, `[Gal et al., 2017]`). |
+| **Handwritten + degraded OCR** | `ucl-machine-learning-msc/comp0171-bayesian-deep-learning/lectures-notes-official/week-9-gaussian-process-notes.pdf` | 10 pp | 13.8 w/p, 110.5 c/p, 0 imgs | Handwritten notes with garbled OCR (e.g., `"seitankernel"`, `"Leonarchsoffeatures"`). Partial topic recovery only (GP priors, PSD kernels, noisy conditioning, Neal 1996 infinite-width NN→GP limit via CLT, multi-layer GP note). |
+| **Sparse visual / Beamer overlays** | `mlphysical/slides/l48-mlpw-01.pdf`, `02.pdf`, `03.pdf`, `04.pdf`, `06.pdf`, `l49-mlpw-02.pdf` | 73–165 pp | 10.2–14.0 w/p, 24–111 imgs | Beamer transition/overlay decks with many blank, number-only, or diagram-only frames; `l48-mlpw-03.pdf` also has 188 garbled math glyphs. Titles & key concepts extracted cleanly; diagrams/some equations live in slide images. |
+| **PPTX `.emf`/`.wmf` trapped equations** | `comp0137/.../22_MLPs_Training_.pptx` (26), `23_TrainingVsGeneralizing_.pptx` (13), `24_CNNs.pptx` (13), `25_EmbeddingsAndReconstructionExamples.pptx` (8), `21_ShallowNeuralNets_.pptx` (6), `07_Modeling_Complex_Densities.pptx` (1) | 14–89 s | 13.5–36.7 w/s, 1–26 `.emf`/`.wmf` | `21`–`25` (Understanding Deep Learning / Prince MIT Press slides) embed formulas/diagrams as `.emf`/`.wmf` graphics rather than OMML (`omml=0`, `ole=0`), so mathematical formulas are **not** in XML text. |
+| **OMML / glyph-garble flags** | `mlphysical/notes/01_introduction.pdf` (84), `02_evidence.pdf` (34, pp. 22–24), `02_gaussianprocesses.pdf` (160); `comp0137/lecture-notes-mine/comp0137-lec-notes-melodie-v1.pdf` (715), `v2.pdf` (679), `cheatsheet.pdf` (32); `comp0171/melodie-v1.pdf` (44), `week-6-convolutional-networks.pdf` (48), `week-3-linear-models.pdf` (30), `week-10-deep-generative-models-part-two.pdf` (25), `week-8-deep-generative-models.pdf` (15); `comp0086-lecture-slides.pdf` (41); `comp0082/lec7` (24) | various | PUA / `\ufffd` / `(cid:...)` | Math font encoding gaps in `pypdf` (missing `fontTools` for CFF Type1 math fonts). Ek's 4 core notes were visually verified via PDF rendering; `02_evidence.pdf` pp. 22–24 equations remain readable despite 34 glyph hits. |
+
+---
+
+### 10.2 `[PDF/PPTX]` `mlphysical` (22 PDFs + 2 PPTXs)
+
+#### Carl Henrik Ek's 5 Core PDF Sessions (`notes/`)
+1. **`[PDF/PPTX]` `notes/01_introduction.pdf` (24 pp, Oct 14, 2024 — visually verified):**
+   - **Concepts & Derivations:** Laplace's Demon & probabilistic belief quantification; **Bernoulli trial** with Beta conjugate prior ($\mathrm{Beta}(a_n, b_n)$ posterior normalization via $\Gamma$); **Bayesian Linear Regression** with additive homoscedastic Gaussian noise $\epsilon \sim \mathcal{N}(0, \beta^{-1})$, spherical Gaussian weight prior $p(\mathbf{w})=\mathcal{N}(\mathbf{w}_0, \mathbf{S}_0)$, closed-form posterior $\mathbf{S}_N=(\mathbf{S}_0^{-1}+\beta\mathbf{X}^\top\mathbf{X})^{-1}$, $\mathbf{m}_N=\mathbf{S}_N(\mathbf{S}_0^{-1}\mathbf{w}_0+\beta\mathbf{X}^\top\mathbf{y})$, predictive posterior $\mathcal{N}(\mathbf{m}_N^\top\mathbf{x}_*, \beta^{-1}+\mathbf{x}_*^\top\mathbf{S}_N\mathbf{x}_*)$, optional RBF non-linear basis $\phi_d(\tilde{x}_i)=e^{-(\tilde{x}_i-b_d)^\top(\tilde{x}_i-b_d)}$; **Gaussian Identities** (diagonal & general covariance eigendecomposition $\boldsymbol{\Sigma}=\mathbf{U}\boldsymbol{\Lambda}\mathbf{U}^\top$, whitening/decorrelation views, independent MVNs & trace form, precision matrix $\boldsymbol{\Lambda}=\boldsymbol{\Sigma}^{-1}$, block Gaussian marginalization via completing the square & Schur complement, conditional Gaussian via product rule, **Appendix: Schur complement block matrix inverse derivation**).
+   - **Math Prereqs:** Conjugacy, Gamma function, multivariate Gaussian quadratic forms, symmetric eigendecomposition, block-matrix inversion / Schur complement, marginalization integrals.
+   - **Key Notation:** $\mu, a, b, a_n, b_n, \Gamma(\cdot), \beta, \mathbf{w}_0, \mathbf{S}_0, \mathbf{m}_N, \mathbf{S}_N, \boldsymbol{\Lambda}, \Sigma_{ij}, \Lambda_{ij}, M/H$.
+   - **Verified Errata:** See **Section 10.6** (sign errors in Eq. 30/46–47, missing $D$ in $(2\pi)^{D/2}$, reversed whitening order Eq. 42–44, block-index typos Eq. 66–70/87/96–101, Schur $G-HB$ vs $G+HB$ Eq. 110–115, code `N=100` vs prose `"200"`, undefined `path` / top-level `return`, Fig. 4 swapped caption).
+
+2. **`[PDF/PPTX]` `notes/02_evidence.pdf` (27 pp — TWO concatenated worksheets!):**
+   - **Part I — *Evidence* (pp. 1–9, Oct 14, 2020):** Marginal likelihood / evidence $p(\mathcal{D}|M_i)=\int p(\mathcal{D}|M_i,\boldsymbol{\theta})p(\boldsymbol{\theta})d\boldsymbol{\theta}$ following Murray et al. (2005); **Bayesian Occam's Razor** comparing Gaussian vs. Laplace evidence & models $M_0$ (uniform $1/512$), $M_1, M_2, M_3$ (logistic models on $3\times 3$ binary grid $X\in\{-1,0,1\}^2$, $y\in\{-1,1\}$); Monte Carlo evidence estimation (`generate_parameters`, `compute_evidence`).
+   - **Part II — *Approximate Inference* (pp. 10–27, Oct 19, 2020):** Binary **Ising model** prior $p(\mathbf{x})=\frac{1}{Z_0}e^{\sum w_{ij}x_ix_j}$ + noisy image likelihood $p(y_i|x_i)=\frac{1}{Z_1}e^{L_i(x_i)}$ (Gaussian & salt-and-pepper noise helpers); **Iterative Conditional Modes (ICM)** (Alg. 1); **Markov Chain Monte Carlo & Gibbs Sampling** on the Ising model using local Markov blanket $N(i)$ (Algs. 2–3); **Variational Bayes** via **Jensen's inequality**, ELBO $\mathcal{L}(q)=\mathbb{E}_q[\log p(X,Y)]-H(q)$, **Mean-Field approximation** $q(X)=\prod_i q_i(x_i)$ with coordinate ascent $-\mathrm{KL}(q_j\|f_j)$ derivation (pp. 21–22, 34 glyph hits), **Mean-Field VB for the Ising model** yielding $\mu_i=\tanh\!\big(m_i+\tfrac{1}{2}(L_i(1)-L_i(-1))\big)$ with $m_i=\sum_j w_{ij}\mu_j$ (Alg. 4).
+   - **Math Prereqs:** Factor graphs / Markov blankets, Monte Carlo & Markov chains, convex/concave Jensen's inequality, KL divergence & differential entropy, coordinate ascent.
+   - **Key Notation:** $M_i, Z_0, Z_1, E_0(\mathbf{x}), L_i(x_i), w_{ij}, \mathcal{N}(i), \mathcal{L}(q), H(q), f_j(x_j), a_i, m_i, \mu_i$.
+   - **Errata spotted:** p. 20 uncompiled `"Figure ??"`; p. 22 Eq. (33) omits subscript on `q(x_i)` and missing `)` in prose `q_j(x_j`; **p. 25 Eq. (64)** duplicates `q_i(x_i=1)` in `(+1)q_i(x_i=1)+(-1)q_i(x_i=1)` (second term should be `q_i(x_i=-1)`).
+
+3. **`[PDF/PPTX]` `notes/02_gaussianprocesses.pdf` (8 pp, Oct 16, 2024 — visually verified):**
+   - **Concepts & Derivations:** Non-parametric distributions over functions; finite-dimensional projections & marginal consistency of GPs; PSD covariance kernels via Spectral Theorem; **RBF/EQ, linear, white-noise, and periodic kernels** + kernel sum/product compositions; **noise-free and noisy GP posterior predictive** (conditioning joint Gaussian using `01_introduction` identities) with $\mathbf{k}(\mathbf{x},\mathbf{x})+\beta^{-1}\mathbf{I}$. References Deisenroth et al. (2015), Kaiser et al. (2018), Snoek et al. (2012), Chen et al. (2018 AlphaGo BO).
+   - **Math Prereqs:** Multivariate Gaussian conditioning, positive-definite matrices / spectral theorem, inner-product spaces.
+   - **Verified Errata:** See **Section 10.6** (RBF omits factor of 2 and code divides by `lengthscale` not `lengthscale**2`; `white_kernel` missing tuple -> `TypeError`; `periodic_kernel` `lenthScale` typo -> `NameError`; `gp_prediction` 5-arg/swapped call -> `TypeError`; `fstar` vs `f_star` -> `NameError`).
+
+4. **`[PDF/PPTX]` `notes/03_sequentialdecisionmaking.pdf` (11 pp, Oct 31, 2024 — visually verified):**
+   - **Concepts & Derivations:** Black-box optimization framing (Močkus 1975, Snoek et al. 2012, Chen et al. 2018); GP surrogate + **Expected Improvement (EI)** utility $u(x)=\max(0, f(x_*)-f(x))$ and closed-form $\alpha(x)=(f(x_*)-\mu(x))\Psi(f(x_*)|\mu(x),k(x,x))+k(x,x)\mathcal{N}(f(x_*)|\mu(x),k(x,x))$ (note: dimensionally **correct** since $k=\sigma^2$ multiplies $\frac{1}{\sigma}\phi(z)$!); **Algorithm 1 (BO loop)** on Forrester function; **`GPy`/`GPyOpt` compound-kernel BO** on multi-scale periodic + linear trend temperature model (Bodin et al. 2020 modulating surrogates).
+   - **Math Prereqs:** GP predictive posterior, truncated Gaussian expectation, normal CDF / `erf`, additive kernel modeling.
+   - **Verified Errata:** See **Section 10.6** (`f_max` naming & variance-vs-std ambiguity; Alg. 1 line 4 `argmin` instead of `min`, never removes $x'$ from $X$; double-negated Forrester; `"variance 0.1"` vs `0.1^2`; `"four terms"` prose vs 5 summed kernels).
+
+5. **`[PDF/PPTX]` `notes/practical-gaussian-processes.pdf` (7 pp, Oct 6, 2024 — visually verified):**
+   - **Concepts & Derivations:** Type-II ML via **log marginal likelihood** $\log p(\mathbf{y}|\mathbf{X},\boldsymbol{\theta})$; **Numerical stability via Cholesky factorization** $\mathbf{K}=\mathbf{L}\mathbf{L}^\top$, log-determinant via diagonal, **forward/back-substitution** solving $\mathbf{y}^\top\mathbf{K}^{-1}\mathbf{y}=\mathbf{z}^\top\mathbf{z}$, diagonal **jitter** for ill-conditioned matrices; **Sparse Approximate GPs** with $M$ inducing variables $\mathbf{u}$ (Candela & Rasmussen 2005; Snelson & Ghahramani 2006), Jensen/ELBO **Titsias (2009) variational bound** reducing $\mathcal{O}(n^3)\to\mathcal{O}(nm^2)$ and mention of Hensman et al. (2013) stochastic VI; overview comparing **GPy, GPFlow, GPJax, GPyTorch**.
+   - **Math Prereqs:** Cholesky decomposition, matrix conditioning, variational lower bounds / Jensen's inequality, inducing variables / sufficient statistics.
+   - **Verified Errata:** See **Section 10.6** (Eq. 1 `d\theta` vs `d\mathbf{f}` & misplaced paren; **missing `\log`** in $2\sum\ell_{ii}$; back-substitution row typo Eq. 7; `[f,\mu_u]` mean typo; Jensen extra outer `f`, missing $p(x)$, duplicated `p(y|f)`, dropped `q(u)` integral on p. 5; placeholder `"URL"` p. 7).
+
+#### Legacy Drafts (`_practicals/bin/`)
+- **`[PDF/PPTX]` `_practicals/bin/02_gaussianprocesses.pdf` (July 15, 2020, Ek & Lawrence) vs `notes/02_gaussianprocesses.pdf` (Oct 16, 2024, Ek):** 140 normalized diff lines — mostly raw BibTeX keys fixed (`Deisenroth:2015fua`, `NIPS2012_4522`), ligatures, spacing, adding explicit Eq. (5) $f_i\sim\mathcal{N}(\mu(x_i), k(x_i))$, fixing `mu`→`mu.flatten()` in `multivariate_normal`, and changing `np.sqrt(d)`→`d` in `periodic_kernel` (since `cdist` already returns Euclidean distance!).
+- **`[PDF/PPTX]` `_practicals/bin/03_sequentialdecisionmaking.pdf` (Oct 25, 2021) vs `notes/03_sequentialdecisionmaking.pdf` (Oct 31, 2024):** 133 normalized diff lines — adds Eq. (8) CDF integral numbering, expands domain `[0, 1]`→`[-1, 2]`, and replaces the classic parameterized Forrester formula `A*(6*x-2)**2*np.sin(12*x-4) + B*(x-0.5) + C` with `-(-np.sin(3*X) - X**2 + 0.7*X + noise*...)`.
+
+#### Core Lecture Decks (`slides/l48-mlpw-*.pdf`, `l49-mlpw-02.pdf`)
+- **`[PDF/PPTX]` `l48-mlpw-01.pdf` (73 pp, `partial-or-sparse`):** Course overview, Laplace's Demon / "Gremlin", over- vs. under-determined systems, Gaussian decomposition, $p(\text{Data})+p(\text{Model})\to p(\text{Prediction})$, assessment (30%).
+- **`[PDF/PPTX]` `l48-mlpw-02.pdf` (165 pp, `partial-or-sparse`, Oct 2024) & `l49-mlpw-02.pdf` (153 pp, `partial-or-sparse`, Oct 2021):** Older `l49` vs updated `l48` covering inductive reasoning, "Machine Learning Principle", No Free Lunch, Bayes' rule, explaining away, linear regression, predictive posterior, non-linear basis functions, model evidence & **Bayesian Occam's Razor** (MacKay plot).
+- **`[PDF/PPTX]` `l48-mlpw-03.pdf` (163 pp, `partial-or-sparse`, 188 garble hits):** Hypothesis classes, non-parametrics, jointly Gaussian function values, marginal consistency, GP formalism.
+- **`[PDF/PPTX]` `l48-mlpw-04.pdf` (90 pp, `partial-or-sparse`):** GP semantics, MacKay (1991) marginal log-likelihood, Cholesky det/inverse stability, software packages, **GPLVM** (Lawrence 2004, Campbell et al. 2014 font manifold), Variational Inference / Jensen / KL / ELBO.
+- **`[PDF/PPTX]` `l48-mlpw-06.pdf` (127 pp, `partial-or-sparse`):** Simulation & emulation, active learning, **Bayesian Optimization**: random search, **Thompson Sampling** (1933), **UCB** (Cox et al. 1997), **PI** (Kushner 1963), **EI** (Močkus et al. 1978), practical BO challenges (initial design / Bodin et al. 2020, proxy mismatch, high-D, greedy acquisition), UQ for decision making.
+- **`[PDF/PPTX]` `l48-mlpw-07.pdf` (131 pp, `ok`):** **Probabilistic Numerics** (Cockayne et al. 2017, Hennig et al. 2015), Quantity of Interest, Information Operators, **Bayesian Quadrature** (O'Hagan 1991 Bayes-Hermite), integral-constrained samples, Trapezoid rule connection, Factor Analysis, MacKay Occam's Razor, GPLVM (Lawrence 2005).
+- **`[PDF/PPTX]` `l48-mlpw-08.pdf` (121 pp, `ok`):** **Reinforcement Learning** — MDPs $(S, A, P, R)$, Model-Based RL joint factorization $p(s_{1..T}, a_{0..T-1}, r_{0..T}, f, \pi, \gamma, \theta|s_0)$ vs Model-Free **Q-Learning**, inverted pendulum & Mario examples, RL challenges.
+- **`[PDF/PPTX]` `l48-mlpw-09.pdf` (105 pp, `ok`):** Probabilistic Numerics & Bayesian Quadrature revisit (substantially overlaps `l48-mlpw-07.pdf` without the MacKay/GPLVM tail).
+- **`[PDF/PPTX]` `l48-mlpw-projects.pdf` (19 pp, `ok`) & `l48-group-project-assessment.pdf` (45 pp, `ok`):** Group project logistics, tools, 2-week schedule, common failure modes, rubric/assessment.
+
+#### Case-Study Decks (`slides/`)
+- **`[PDF/PPTX]` `06-01-tti-explorer.pdf` (35 pp, `ok`) & `2020-11-12-tti-explorer.pptx` (35 s, `ok`, 0 OMML/EMF):** Matching PDF/PPTX pair on **DELVE Test-Trace-Isolate (TTI) Explorer** COVID-19 simulator, flowchart, **Sensitivity Analysis**, uncertainty & pinch points, parameter interactions, code walkthrough.
+- **`[PDF/PPTX]` `07-01-causal-inference.pdf` (43 pp, `ok`):** Regression vs causation, **Simpson's paradox** (kidney stones), **confounders**, **Berkson's paradox**, **Average Treatment Effect (ATE)**, 4 "statistical fairy tales".
+- **`[PDF/PPTX]` `2022-11-17_ice-sheet.pptx` (40 s, `ok`, **28 OMML equations**):** **Multi-fidelity experimental design for ice-sheet models** — mass balance & physical forces, sea-level rise, computational cost vs resolution $\tau$, constrained objective, space-filling vs model-based ED, discrete & **continuous multi-fidelity** GP modeling ($X=\{\theta_i, \tau_i\}$, $f_X$).
+- **`[PDF/PPTX]` `2022-11-22_machine-learning-multiverse.pdf` (93 pp, `ok`):** Replication failures, **multiverse analysis** (Durante's degrees of freedom), **ML multiverse** via Bayesian Experimental Design (explore vs optimize, arXiv:2206.05985), Adam vs SGD, large-batch generalization gap, multi-fidelity interlude.
+- **`[PDF/PPTX]` `2022-11-24_active-learning-in-the-real-world.pdf` (92 pp, `ok`, 231 imgs):** Secondmind industry talk — **electric motor calibration** (6–10 inputs) using GP surrogate + EI Bayesian Optimization.
+
+---
+
+### 10.3 `[PDF/PPTX]` `ucl-machine-learning-msc` — `comp0171-bayesian-deep-learning` (25 PDFs)
+
+#### Official Weekly Lecture Decks (21 PDFs, Weeks 2–10)
+- **Week 2:** `week-2-parameter-estimation.pdf` (84 pp) — conditional probability, Bernoulli/Binomial, MLE, Bayesian estimation, uniform vs non-uniform priors, continuous distributions; `week-2-monte-carlo.pdf` (36 pp) — MC identity, unbiasedness & variance, PRNGs, **inverse transform sampling**; `week-2-more-monte-carlo.pdf` (42 pp) — ancestral sampling, conditioning by rejection, normalizing constants, **importance sampling (IS)**, **self-normalized IS**, **likelihood weighting**.
+- **Week 3:** `week-3-graphical-models.pdf` (19 pp, 378.6 w/p) — factorizations, conditional independence, plate notation, deterministic nodes, medical diagnostics & COVID-19 interventions; `week-3-linear-models.pdf` (61 pp, 30 glyph hits) — polynomial/feature regression, ERM, **Ridge (L2) vs Lasso (L1)**, MLE/MAP with Gaussian/Laplace priors, **Bayesian linear regression**; `week-3-mcmc-intro.pdf` (28 pp) — Markov chains, Metropolis/symmetric proposals, burn-in, diagnostics, pitfalls.
+- **Week 4:** `week-4-autodiff.pdf` (29 pp, 471.2 w/p) — symbolic vs algorithmic diff, **forward-mode autodiff & dual numbers**, **reverse-mode autodiff** computation graphs; `week-4-optimization.pdf` (36 pp, 8 glyph hits) — GD, SGD/mini-batch, momentum, saddle points, **Adagrad, RMSprop, Adam**, **Newton & quasi-Newton** / outer-product approximations; `week-4-laplace-and-vb.pdf` (72 pp) — Bayesian linear classifiers, MAP minibatch caveat, **Laplace approximation** (Hessian for logistic regression, predictive linearization), **Variational Bayes / ELBO**, **score-function (REINFORCE)** & **reparameterization** gradient estimators.
+- **Week 5:** `week-5-model-comparison.pdf` (27 pp) — **model evidence**, **Bayesian Occam's Razor**, Laplace evidence approximation as complexity penalty; `week-5-more-variational-inference.pdf` (45 pp, 92.0 w/p) — forward vs reverse KL asymmetry, **EM algorithm**, optimizing variational + model params, sequential learning, **discrete latent variables** (score-function vs explicit marginalization).
+- **Week 6:** `week-6-deep-learning-intro.pdf` (80 pp) — compositionality, **Universal Approximation Theorems**, depth vs width, activation derivatives & vanishing gradients, regularization, Bayesian vs non-Bayesian 1/2-layer nets, multimodal weight posteriors & MCMC comparison; `week-6-convolutional-networks.pdf` (27 pp, 48 glyph hits) — invariances/augmentation, discrete 1D/2D convolution as matrix mult, strided conv, **VGGNet**, **ResNet** skip connections, **BatchNorm**, **U-Net** segmentation.
+- **Week 7:** `week-7-deep-learning-inference.pdf` (99 pp) — history of BDL, **Laplace for deep nets** (linearized predictions, uncertainty decomposition), MCMC & **Langevin dynamics / SGLD** (cyclical learning rates), **VI / Bayes by Backprop** (minibatch ELBO), **deep ensembles**; `week-7-uncertainty-quantification.pdf` (35 pp, 84.5 w/p) — predictive uncertainty, **calibration**, **temperature scaling**, adversarial perturbations, **epistemic vs aleatoric uncertainty**.
+- **Week 8:** `week-8-deep-generative-models.pdf` (70 pp, 15 glyph hits) — PCA & **Probabilistic PCA**, **VAEs / AEVB**, amortized inference, KL + per-datapoint ELBO, reparameterization trick, **SketchRNN**, molecule VAEs, **semi-supervised VAEs** (M2 objective); `week-8-sequence-models.pdf` (25 pp) — RNNs, bidirectional RNNs, seq2seq encoder/decoder, vanishing/exploding gradients, **LSTM/GRU**, gradient clipping, **Attention & Transformers** (positional encoding).
+- **Week 9 (FLAGGED — handwritten, degraded OCR):** `week-9-active-learning.pdf` (8 pp, 9.8 w/p) — Entropy, Mutual Information, Active Learning, **BALD** (`[Gal et al., 2017]`); `week-9-gaussian-process-notes.pdf` (10 pp, 13.8 w/p) — GP priors, PSD kernels, noisy conditioning, **Neal (1996) infinite-width NN→GP** limit.
+- **Week 10:** `week-10-bayesian-optimization.pdf` (16 pp, 32.8 w/p) — sparse visual BO cartoon deck (few equations in text layer); `week-10-deep-generative-models-part-two.pdf` (29 pp, **589.8 w/p**, 25 glyph hits) — **forward vs reverse KL**, **Wake-Sleep & Reweighted Wake-Sleep**, compositional scene models (count/locate), **GANs**, **Normalizing Flows**, amortized IS proposals, non-conjugate polynomial regression.
+
+#### Student Compiled Notes (`lectures-notes-mine/`)
+- **`[PDF/PPTX]` `comp0171-lec-notes-melodie-v1.pdf` (161 pp, typed LaTeX PDF, Dec 2024, 131.9 w/p, 44 glyph hits):** **NOT scanned** — full structured theorem/definition/example textbook-style compilation covering Ch. 1 (MLE/MAP/Bayes) → Ch. 2 (MC/MCMC/diagnostics) → Ch. 3 (GMs, d-separation) → Ch. 4 (Linear/Bayesian linear/classification) → Ch. 5 (Optimization + autodiff) → Ch. 6 (Model comparison, Occam's Razor) → Ch. 7 (DL, UAT, BDL, CNNs, UQ) → Ch. 8 (Laplace, MCMC, VI, Ensembles) → Ch. 9 (VAEs, semi-supervised, sequence, Wake-Sleep/GANs/Flows) → Ch. 10 (GPs, **infinite-width deep nets**, BO).
+
+#### Past Exam Papers (`past-paper/`)
+- **`[PDF/PPTX]` `past-paper-2022.pdf` (9 pp):** Q1 Bayes' rule / COVID test base-rate fallacy; Q2 **Bayesian last layer** (two-stage MLE+posterior vs joint ELBO, binary classification); Q3 **forward vs reverse autodiff** + score-function vs reparameterization gradient estimators; Q4 satellite imagery **epistemic vs aleatoric UQ**.
+- **`[PDF/PPTX]` `past-paper-2023.pdf` (10 pp):** Q1 8× T/F (VB vs Laplace multimodality, BNNs, boy-or-girl paradox, BNN MoG predictive, active learning, reparameterization); Q2 short answers (reverse vs forward autodiff, MCMC pros/cons, deep ensembles); Q3 MLP parameter counts, activations (ReLU etc.), skip connections; Q4 tractable vs latent-variable generative models & missing data.
+- **`[PDF/PPTX]` `past-paper-2024.pdf` (10 pp):** Q1 10× T/F (independence, unnormalized gradients w.r.t. $\theta$, **SNIS bias**, reverse-mode memory, Adam, equivariance, MCMC marginal likelihood, BiRNN); Q2 short answers (evidence integral, self-driving aleatoric vs epistemic, deep ensembles, **Langevin MH acceptance ratio**, conv equivariance, AL vs BO); Q3 **Bayesian logistic regression** (MLE/MAP, unbiased minibatch SGD proof, noisy loss); Q4 **gradient estimators for expectations** ($\nabla_\theta \mathbb{E}_{p(x|\theta)}[f(x,\theta)]$).
+
+- **Math Prereqs (module-wide):** Multivariable calculus, Hessian/Taylor approximations, probability & continuous distributions, KL/entropy, Markov chains & detailed balance, chain rule/autodiff graphs, constrained/stochastic optimization.
+
+---
+
+### 10.4 `[PDF/PPTX]` `ucl-machine-learning-msc` — `comp0137-machine-vision` (20 PPTXs + 7 PDFs)
+
+#### Official Lecture PPTX Decks (20 decks — Simon Prince *CV: Models, Learning & Inference* + UDL)
+- **Foundations (Decks 02–06):** `02_Introduction_To_Probability` (28 s) — RVs, joint/marginal/conditional, Bayes' rule, expectation; `03_Probability_Distributions` (24 s) — kNN pitfalls, Bernoulli/Beta/Dirichlet, Univariate Normal, **Normal-Inverse-Gamma**, **Normal-Inverse-Wishart**, conjugacy; `04_Fitting_Probability_Models` (48 s) — MLE, MAP, Bayesian predictive densities for Normal/NIG; `05_Normal_Distribution` (13 s) — diagonal/spherical/full covariance, transformations, marginals/conditionals, product of Normals, change of variables; `06_Learning_And_Inference` (58 s) — discriminative $\Pr(w|x)$ vs joint $\Pr(x,w)$ vs generative $\Pr(x|w)$, silhouette pose regression.
+- **Probabilistic Models (Decks 07–11):** `07_Modeling_Complex_Densities` (89 s, **1 `.emf`**) — latent variables, **EM lower bound**, **Mixture of Gaussians (MoG)** face detection; `08_Regression` (64 s) — linear/Bayesian/non-linear regression, RBF/arctan bases, **kernel trick**, **Gaussian Process regression**; `09_Classification` (81 s) — logistic regression, convexity, gradient descent, **Newton's method**, line search, **Bayesian logistic regression**; `10_Graphical_Models` (59 s) — directed/undirected GMs, cliques, MAP/marginals, ancestral & **Gibbs sampling**; `11_Models_For_Chains_And_Trees` (82 s) — **HMMs**, chain/tree dynamic programming (**Viterbi**), **Forward-Backward**, **Belief Propagation / Factor Graphs / Sum-Product**.
+- **Geometry, Shape & Temporal (Decks 14–19):** `14_The_Pinhole_Camera` (51 s) — focal length, principal point, skew, **intrinsic matrix $K$**, **radial distortion**, homogeneous coordinates, **extrinsic parameters**; `15plus_Models_For_Transformations` (72 s) — Euclidean/Similarity/Affine/**Homography**, **orthogonal Procrustes**, exterior orientation, calibration, triangulation, pure rotation, robust estimation; `16_Multiple_Cameras` (55 s, 1 note) — epipolar geometry, **Essential ($E$) & Fundamental ($F$) matrices**, **8-point algorithm**, planar/polar **rectification**, dense stereo, **Bundle Adjustment**, Photo-Tourism, volumetric graph cuts; `17_Models_For_Shape` (72 s, 1 note) — landmarks, **Snakes**, template/ICP, **Generalized Procrustes**, **PPCA**, **Active Shape/Appearance Models**, **GPLVM**, 3D morphable/body models; `19_Temporal_Models` (61 s) — recursive Bayesian filtering, **Kalman Filter**, fixed-lag/interval **Kalman Smoothing**, **EKF** (Jacobians), **UKF**, **Particle Filters / Condensation (Isard & Blake 1996)**.
+- **Deep Learning (Decks 21–25 — MIT Press *Understanding Deep Learning*, `.emf`/`.wmf` equations trapped!):** `21_ShallowNeuralNets_` (24 s, **6 `.emf`/`.wmf`**) — filter banks, semantic texton forests, shallow nets, backprop, autoencoders; `22_MLPs_Training_` (17 s, 2 notes, **26 `.emf`/`.wmf`**) — 1/2-input shallow/deep nets, linear/Gabor training, momentum + normalized gradients; `23_TrainingVsGeneralizing_` (14 s, 2 notes, **13 `.emf`/`.wmf`**) — bias-variance decomposition, overfitting, **double descent**, inductive bias; `24_CNNs` (29 s, 2 notes, **13 `.emf`/`.wmf`**) — invariance vs equivariance, 1D/2D conv, stride/dilation, receptive field, MNIST-1D, **transposed conv**, AlexNet/VGG; `25_EmbeddingsAndReconstructionExamples` (32 s, **8 `.emf`/`.wmf`**) — fine-tuning, semi-supervised classification, **triplet loss**, **Box Embeddings / NSO (Rau 2020)**, **Heightfields AR reconstruction (Watson 2023)**.
+
+#### PDFs (7 files)
+- **`[PDF/PPTX]` `MoGCribSheet.pdf` (1 pp, exact SHA256 duplicate between `lecture-notes-official/` and `cs-labs/02_PracticalMixGauss/`):** Appendix A.3 Algorithm 7 — ML learning for Mixture of Gaussians via EM.
+- **`[PDF/PPTX]` `comp0137-cheatsheet.pdf` (10 pp, 32 glyph hits):** Compact reference covering distributions (Bernoulli→NIW), MLE/MAP/Bayes, Normal, model types, EM (MoG, Student-$t$, Factor Analysis), linear/Bayesian/non-linear regression, kernel trick & GPs.
+- **`[PDF/PPTX]` `coursework-1/machinevision-HW1.pdf` (2 pp, 10% grade, due Nov 18, 2024):** Part I `practicalMixGaussA/B/C.ipynb` (skip `D`); Part II `practicalMixGauss_Apples.ipynb` (RGB MoG segmentation on apple photos + hurried ground-truth masks, posterior pixel probabilities). Restricts libraries to `numpy`, `matplotlib`, `scipy.io`, `PIL`/`cv2` (no high-level normal helpers).
+- **`[PDF/PPTX]` `coursework-2/comp0137-coursework2-question.pdf` (3 pp, 10% grade, due Jan 8, 2025):** Homographies I & II (`practical1A/1B/2A/2B`, 50%), Particle Filter / Condensation (`labA/labB`, 25%), Combined Tracking + Homographies (`HW2_Practical7c`, `HW2_TrackingAndHomographies`, 25%, grayscale likelihood + 4 corners).
+- **`[PDF/PPTX]` `comp0137-lec-notes-melodie-v1.pdf` (279 pp, 715 glyph hits) & `v2.pdf` (293 pp, 679 glyph hits):** Both **typed LaTeX PDFs** (NOT scanned!) by Melodie Li (Dec 2024), covering Ch. 1–9 (Distributions → Learning/Inference → Regression incl. RVM → Classification incl. boosting/trees → GMs → Single Camera & Transformations → Multi-Camera & Temporal → Shape & Shallow NNs/MLPs → Bias-Variance, CNNs & Embeddings). `v2` adds +14 pages of expanded derivations/formatting shifting section page numbers by +1–4 pp (TOC shrinks slightly from 86 to 84 lines).
+
+- **Math Prereqs:** Conjugate priors (NIG/NIW), EM/Jensen, dynamic programming & message passing, projective geometry / homogeneous coordinates / SVD / Procrustes, epipolar geometry, Jacobians (EKF), particle importance resampling.
+
+---
+
+### 10.5 `[PDF/PPTX]` `ucl-machine-learning-msc` — `comp0082`, `comp0086`, `comp0087` Lecture PDFs (14 PDFs)
+
+#### `comp0082-bioinformatics` (11 Official Lecture PDFs — 16 non-lecture PDFs skipped)
+- **`lec1-bioinformatics-intro.pdf` (13 pp)** — syllabus/logistics; **`lec2-molecular-biology.pdf` (44 pp)** — DNA, double helix, replication, eukaryotic cell, central dogma, introns/exons; **`lec3-genomes-DNA-sequencing.pdf` (55 pp)** — C-value/ploidy, genome sizes, Sanger sequencing, sequence assembly.
+- **`lec4-genomes-and-biological-database.pdf` (45 pp)** — human genome, annotation, Ensembl, GenBank growth, ontologies; **`lec5-biological-database-2.pdf` (12 pp, 297.8 w/p)** — accession codes, DDBJ, UniProtKB/Swiss-Prot, PDB, BioMart.
+- **`lec6-prediction-of-gene-function.pdf` (70 pp)** — **pp. 1–45 overlap `lec4`**, then pp. 40–70 add PDB `4HHB`, homology transfer, **ProtFun** neural-network derived-feature protein function prediction.
+- **`lec7-protein-homology-detection.pdf` (51 pp, 24 glyph hits)** — orthologs vs paralogs, **PAM250 & BLOSUM62** substitution matrices, gap penalties, **Needleman–Wunsch** global & **Smith–Waterman** local DP alignment, **FASTA / BLAST** hit-and-extend heuristics, alignment statistical significance (extreme-value/Gaussian discussion).
+- **`lec8-omics-system-bio.pdf` (36 pp, 1,116 imgs)** & **`lec9-experimental-technique-omics.pdf` (60 pp, 2,940 imgs)** — signalling/regulatory/metabolic/P2P networks, whole-cell simulation; **microarrays** (spotted 2-channel & Affymetrix), **RNA-seq** (`Bowtie/Tophat/Cufflinks/Cuffdiff`), mass-spec proteomics, metabolomics.
+- **`multisequence.pdf` (52 pp)** — heuristic MSAs, sequence profiles, Pfam, **Profile HMMs** (**Viterbi**, Forward/Backward, **HMMER Plan 7**, sequence weighting), **protein language models** (embeddings, self-attention, **BERT** MLM loss for amino acids).
+- **`protein-structure-prediction.pdf` (54 pp)** — protein folding, CASP, 1st/2nd/3rd-gen secondary structure (**PSIPRED**), correlated mutations, **Sparse Inverse Covariance Estimation (SICE / PSICOV)** contact prediction, **AlphaFold1 vs AlphaFold2** (MSA Transformers, **Evoformer** block).
+- **Math Prereqs:** Dynamic programming, log-odds substitution scoring, HMM algorithms, precision matrices / graphical lasso (`SICE`), self-attention / Transformers.
+
+#### `comp0086-probabilistic-unsupervised-learning` (1 Official Lecture PDF — 6 non-lecture PDFs skipped)
+- **`[PDF/PPTX]` `comp0086-lecture-slides.pdf` (287 pp, 76.6 w/p, 41 glyph hits; Peter Orbanz / Gatsby Unit):** Single comprehensive slide deck covering:
+  - **pp. 1–64:** Probability rules, **exponential families**, Bayesian coin toss & conjugate priors, MLE & Law of Large Numbers, MVN geometry, symmetric eigendecomposition & quadratic forms, **matrix derivatives**, **multivariate linear regression** (ML/MAP/Bayesian posterior).
+  - **pp. 65–95:** Latent variable models, **PPCA** ($\psi\to 0$ limit, ML learning, Eigenfaces, European genetics), **MoG** clustering & **$k$-means**.
+  - **pp. 96–132:** **Information Theory** (Shannon entropy, coding, **KL divergence** asymmetry, mutual information, differential entropy) → **EM Algorithm** (Jensen, **free energy $\mathcal{F}$**, monotonicity proof, MoG E/M steps, exponential-family EM, MAP EM, **fixed-point/stationary-point equivalence theorems** pp. 130–132).
+  - **pp. 133–185:** Time-series latent chains — **LGSSM / Linear Dynamical Systems**, **HMMs**, **Kalman Filtering & Smoothing**, **Forward-Backward**, **Viterbi**, Batch EM M-steps for $C$ and $A$, speech/phoneme models, Markov chain equilibria & **PageRank**.
+  - **pp. 186–231:** **Sampling** (rejection sampling on $\mathbb{R}^d$, **importance sampling**), **MRFs** (**Potts & Ising models** as smoothness priors, image segmentation), **MCMC** (invariant distribution, mixing/burn-in, **Metropolis–Hastings**, **Gibbs sampling** on MRFs).
+  - **pp. 232–287:** **Optimization** (multivariate gradient, **Newton's method**, saddle points, **convex sets/functions**, **Lagrange multipliers & KKT** inequality constraints, **interior-point barrier methods**, **SGD convergence conditions**).
+- **Math Prereqs:** Matrix calculus, symmetric spectral theorem, Law of Large Numbers, Jensen's inequality, KL divergence, Markov chain ergodicity, convexity & KKT optimality conditions.
+
+#### `comp0087-statistical-natural-language-processing` (2 Official Lecture PDFs)
+- **`[PDF/PPTX]` `week1-nlp-basics.pdf` (47 pp, `scanned-or-image-only`):** **UNREAD / FLAGGED** (47 raster images, 0 chars extracted; zero content claimed).
+- **`[PDF/PPTX]` `week2-mt.pdf` (69 pp, `ok`, 253 imgs):** **NOT** a foundational SMT/NMT derivation deck — it is a research-journey / coursework guide (*"From COMP0087 to the EMNLP Conference"*), presenting **`QuantHaLL`: Quantifying Hallucination in Machine Translation for Low-Resource Languages** (cosine similarity embeddings, cross-validation, LLM benchmarks incl. Command-R, confusion matrices, binary classification evaluation, paper writing).
+
+---
+
+### 10.6 New `[PDF/PPTX]` Errata & Section 9 Priority-3 Gap Status
+
+#### Newly Verified PDF Errata (Especially Carl Henrik Ek's `mlphysical/notes/*.pdf`)
+1. **`mlphysical/notes/01_introduction.pdf` (visually verified):**
+   - **Eq. (30) p. 16 & Eq. (46)–(47) p. 18:** Missing minus sign in Gaussian exponent (`e^{\frac{1}{2}(x-\mu)^\top\Sigma^{-1}(x-\mu)}`); Eq. (46)–(47) write `(2\pi)^{1/2}` / `(2\pi)^{N/2}` instead of `(2\pi)^{D/2}` / `(2\pi)^{ND/2}`.
+   - **p. 16 prose:** $\Sigma\in\mathbb{R}^D$ (missing $\times D$); `"Cerces"` for Ceres.
+   - **p. 18 Eq. (42)–(44):** Reversed whitening order $(\mathbf{U}^\top\boldsymbol{\Lambda}^{-1/2}(\mathbf{x}-\boldsymbol{\mu}))$ instead of $\boldsymbol{\Lambda}^{-1/2}\mathbf{U}^\top$.
+   - **p. 20 Eq. (66),(68),(67),(70) & p. 21 Eq. (87):** $\Lambda_{12}\Lambda_{22}^{-1}\Lambda_{12}\mu_1$ (should be $\Lambda_{21}$); $\mu_1^\top\Sigma_{11}\mu_1$ (should be $\Lambda_{11}$); duplicate $\Lambda_{12}\Lambda_{12}$.
+   - **p. 22 Eq. (96)–(101):** Eq. (96) missing minus sign; Eq. (97) stray `^{-1}` & missing Schur term; Eq. (98),(100),(101) write $\Sigma_{21}\Sigma_{22}^{-1}(x_2-\mu_2)$ instead of $\Sigma_{12}\Sigma_{22}^{-1}(x_2-\mu_2)$.
+   - **p. 23–24 Schur Appendix Eq. (110)–(115), (123):** Writes $G-HB$ instead of $G+HB$ (and Eq. 115 LHS $E+FH^{-1}G$); Eq. (123) writes $-HG^{-1}$ instead of $-H^{-1}G$.
+   - **Other:** p. 3 Eq. (3) $\mu_i^x$ vs $\mu^{x_i}$; p. 5 code `N=100` vs p. 4 prose `"200"`, undefined `path` / top-level `return path`; p. 13 Fig. 4 caption swaps left/right panes; p. 14 Eq. (27) $\mathcal{N}(y|\dots)$ vs $y_*$.
+2. **`mlphysical/notes/02_gaussianprocesses.pdf` (visually verified):**
+   - **p. 2 Eq. (7) & p. 3 code:** RBF omits factor of 2 (`/\ell^2`), and code divides by `lengthscale` rather than `lengthscale**2`.
+   - **p. 4 code:** `white_kernel` calls `np.zeros(x1.shape[0], x2.shape[0])` (missing tuple → `TypeError`); `periodic_kernel` arg spelled `lenthScale` vs `lengthScale` (`NameError`).
+   - **p. 5–6 code:** `gp_prediction` calls `rbf_kernel(xstar, x1, lengthScale, varSigma, noise)` (5 args + swapped order vs 4-arg def); p. 6 calls `gp_prediction(x1, y1, x, ...)` instead of `x_star` and defines `fstar` then plots `f_star.T` (`NameError`).
+3. **`mlphysical/notes/practical-gaussian-processes.pdf` (visually verified):**
+   - **p. 1 Eq. (1):** Writes `d\theta` instead of `d\mathbf{f}`, omits `\log` before `\int`, and misplaces paren `k(X, X + \beta^{-1}I)`.
+   - **p. 2:** Writes $\log\det\mathbf{K}=2\sum_{i=1}^N \ell_{ii}$ (**missing `\log`** on $\ell_{ii}$).
+   - **p. 3 Eq. (7):** Back-substitution writes $\ell_{n,1}x_1+\dots+\ell_{n,n}y_n=y_1$ (mixes $x$/$y$ and uses $L$ row indices instead of $L^\top$).
+   - **p. 4:** Joint mean writes $[f, \mu_u]^\top$ instead of $[\mu_f, \mu_u]^\top$ (or `[0, 0]`).
+   - **p. 5:** Jensen writes extra outer $f$ (`f(\lambda f(x_0)+(1-\lambda)f(x_1))`), omits $p(x)$ in $\log\int g\,dx \ge \int\log(g)\,dx$, duplicates `p(y|f)p(y|f)`, and drops the outer $q(u)$ integral over $\int p(f|u)\log p(y|f)\,df$ in the final ELBO line.
+4. **`mlphysical/notes/03_sequentialdecisionmaking.pdf` (visually verified):**
+   - **p. 3 code stub:** Names arg `f_max` while minimizing $f$; passes variance `varSigma` alongside `norm.cdf(x, loc, scale)` hint (risk of variance-vs-std bug). *(Note: Eq. (7) $+k(x,x)\mathcal{N}(f(x_*)|\mu(x),k(x,x))$ IS algebraically equal to $\sigma\phi(z)$.)*
+   - **p. 4 Alg. 1:** Line 4 writes `argmin` instead of `min` for scalar $f'$; pseudocode never removes $x'$ from candidate set $X$.
+   - **p. 7 & p. 9:** Prose says `"variance 0.1"` then Eq. (12) writes $\mathcal{N}(0, 0.1^2)$ (variance `0.01`); prose says `"four terms"` while code sums 5 kernels.
+5. **`mlphysical/notes/02_evidence.pdf`:** p. 20 `"Figure ??"`; p. 22 Eq. (33) omits subscript on `q(x_i)`; **p. 25 Eq. (64)** duplicates `q_i(x_i=1)` (second term should be `q_i(x_i=-1)`).
+
+#### Section 9 "Priority 3" Gap Closure Status
+- **Closed (text-extracted):** `mlphysical` (22/22 PDFs, 2/2 PPTXs), `comp0171` (23/25 clean + 2 partial OCR handwritten), `comp0137` (20/20 PPTXs + 7/7 PDFs incl. 1 dup; note `.emf`/`.wmf` image equations in decks `21–25`), `comp0082` lectures (11/11), `comp0086` lectures (1/1, 287 pp), `comp0087/week2-mt.pdf` (1/1).
+- **Still open:** `comp0087/week1-nlp-basics.pdf` (scanned/image-only, 0 chars); 178 out-of-scope PDFs (`comp0078` 27, `comp0082` non-lecture 16, `comp0086` non-lecture 6, `comp0124` 7, `comp0168` 8, `comp0197` 10, `UCL-MSc-DSML` 104); inline PNGs/SVGs noted in Section 9.
+
+---
+
+### 10.7 Self-Review & Audit Summary (Final Reconciled Read vs. Skipped Counts)
+
+Master reconciliation across all **5,470** Cluster 2 files (baseline Section 1 + this pass):
+
+| Category | Baseline (Sec. 1) | Change This Pass | Final Count |
+|---|---:|---:|---:|
+| Readable text/code/notebooks read | 363 | — | **363** |
+| Corrupted HTML read | 6 | — | **6** |
+| JSON audited | 26 | — | **26** |
+| PDFs text-extracted & read (`59 ok` incl. 1 SHA256 dup + `8 partial-or-sparse`) | 0 | **+67** | **67** |
+| PPTXs text-extracted & read (`22 ok`, incl. 28 OMML eqs; 67 `.emf`/`.wmf` flagged) | 0 | **+22** | **22** |
+| **Subtotal Read / Audited** | **395** | **+89** | **484** |
+| PDFs skipped — scanned/image-only (`comp0087/week1-nlp-basics.pdf`) | (in 246) | flagged | **1** |
+| PDFs skipped — out-of-scope untouched (`74` `ucl-ml-msc` + `104` `UCL-MSc-DSML`) | 246 | −68 targeted | **178** |
+| PPTXs skipped | 22 | −22 | **0** |
+| Images / media skipped | 585 | — | **585** |
+| Datasets / binaries / other skipped | 4,095 | — | **4,095** |
+| `.ipynb_checkpoints` skipped | 30 | — | **30** |
+| `__MACOSX` AppleDouble forks skipped | 96 | — | **96** |
+| Secret skipped (`dl_for_computer_vision/api_key.txt`) | 1 | — | **1** |
+| **Subtotal Skipped** | **5,075** | **−89** | **4,986** |
+| **GRAND TOTAL** | **5,470** | **0** | **5,470** |
+
+**Reconciliation checks:** `67 + 1 + 178 = 246` PDFs · `22 + 0 = 22` PPTXs · `484 + 4,986 = 5,470` total files.
+
+- **File boundaries:** Only `inventories/cluster2_ucl_cl.md` was modified in `ml-masters-textbook`; `pypdf` was cloned into scratch and all source repos remain untouched/read-only.
+- **No fabricated coverage:** Exact counts above match `manifest.json`; `comp0087/week1-nlp-basics.pdf` (0 chars) has zero claimed content; handwritten OCR limitations (`comp0171` Week 9), sparse Beamer overlay decks (`mlphysical`), and `.emf`/`.wmf` image-trapped equations (`comp0137` decks `07`, `21–25`) are explicitly flagged.
+- **Source errata verified:** Visually confirmed mathematical & live code bugs across Ek's 4 core notes (`01_introduction`, `02_gaussianprocesses`, `03_sequentialdecisionmaking`, `practical-gaussian-processes`) plus `02_evidence.pdf` (and verified `03_sequentialdecisionmaking` Eq. 7 is algebraically valid).
+- **Decisions needed from user:** (1) Whether to run an additional pass on the remaining **178 out-of-scope PDFs** (especially `comp0078` 27, `comp0124` 7, `comp0168` 8, `comp0197` 10, `UCL-MSc-DSML` 104); (2) whether to manually OCR/inspect `comp0087/week1-nlp-basics.pdf` and `comp0137` decks `21–25` `.emf`/`.wmf` formulas; (3) whether to modernize deprecated `GPy`/`GPyOpt`/`emukit`/`deepgp`/`gym` labs to `GPyTorch`/`BoTorch`/`gymnasium` during lab drafting; (4) whether to commit `inventories/cluster2_ucl_cl.md`.
