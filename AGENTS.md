@@ -8,6 +8,8 @@ Guided coursework rule: For every coding assignment (Python, PyTorch, TensorFlow
 
 Write boundary: Only create or modify files inside ml-masters-textbook; treat all other attached repositories as read-only.
 
+Chapter file naming: Save chapters to chapters/<NN>_<concise_slug>.md (e.g., chapters/01_numerical_linear_algebra.md).
+
 ## Self-Review & Verification (before asking to Commit)
 - **File boundaries:** Confirm only intended files in `ml-masters-textbook` were created or edited.
 - **No fabricated coverage:** Report exact file counts read vs. skipped (images, PDFs, binaries). Never invent `.R`/TensorFlow/code tasks that don't exist in the source.
