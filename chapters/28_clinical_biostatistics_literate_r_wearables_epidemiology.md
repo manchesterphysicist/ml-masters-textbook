@@ -275,7 +275,7 @@ On the DNAnexus Research Analysis Platform (RAP), UK Biobank holds participant f
    | True / `coord_cartesian(ylim=c(0,60))` | `10` | `22.75` | **`29.50`** | `40.25` | **`17.50`** | `[12, 42]` |
    | Buggy `scale_y_continuous(limits=c(0,60))` | `8` | `21.00` | **`26.50`** | `32.00` | **`11.00`** | `[12, 42]` |
 
-   Silently dropping `[75, 90]` shifts the displayed median down by **`-3.0 m g`** and shrinks the IQR by **`37.1%`**!
+   Silently dropping `[75, 90]` shifts the displayed median down by **`-3.0` m$g$** and shrinks the IQR by **`37.1%`**!
 
 ---
 
@@ -461,7 +461,8 @@ def strip_rmd_zip_tails(src_dir: str, dst_dir: str) -> List[Tuple[str, int, int]
     for fname in sorted(os.listdir(src_dir)):
         if not fname.endswith(".Rmd"):
             continue
-        raw = open(os.path.join(src_dir, fname), "rb").read()
+        with open(os.path.join(src_dir, fname), "rb") as fh:
+            raw = fh.read()
         cut_idx = raw.find(b"PK\x07\x08")
         if cut_idx == -1:
             cut_idx = raw.find(b"PK\x03\x04")
@@ -665,6 +666,7 @@ prep_ukb_cvd_cohort <- function(data_dir) {
   # NA-safe earliest CVD date (prevents NA poisoning! E-P0-45)
   hes_first <- stats::aggregate(date_hes ~ eid, data = dat_hes_rel, FUN = safe_min_date, na.action = stats::na.pass)
   colnames(hes_first) <- c("eid", "date_hes_first_cvd")
+  hes_first$date_hes_first_cvd <- as.Date(hes_first$date_hes_first_cvd, origin = "1970-01-01")
   dat <- merge(dat, hes_first, by = "eid", all.x = TRUE)
 
   dat$ind_hes_cvd <- !is.na(dat$date_hes_first_cvd)
@@ -710,6 +712,15 @@ prep_ukb_cvd_cohort <- function(data_dir) {
   dat$fu_time <- as.numeric(difftime(dat$date_fu, dat$date_end_accel, units = "days"))
   dat$age_exit_days <- dat$age_entry_days + dat$fu_time
   stopifnot(isTRUE(all.equal(dat$age_exit_days, as.numeric(difftime(dat$date_fu, dat$approx_dob, units = "days")))))
+
+  # Derived columns required by fit_cox_and_forest() (upstream NB4:44,60)
+  dat$BMI <- as.numeric(dat$BMI_raw)
+  dat$overall_activity_quarters <- cut(
+    dat$overall_activity,
+    breaks = stats::quantile(dat$overall_activity, probs = seq(0, 1, 0.25), na.rm = TRUE),
+    include.lowest = TRUE,
+    labels = c("Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4")
+  )
   dat
 }
 
@@ -720,7 +731,7 @@ make_age_cat_and_plot <- function(dat) {
     breaks = c(45, 55, 65, 75, 80),
     right = FALSE,
     include.lowest = TRUE,                     # Retains exact age 45.0! (E-P0-45)
-    labels = c("45-54", "55-64", "65-74", "75-79")
+    labels = c("45-54", "55-64", "65-74", "75-80")
   )
   # Modern dplyr across() replacing defunct funs() (E-P0-45)
   age_means <- dat %>%
@@ -735,8 +746,12 @@ make_age_cat_and_plot <- function(dat) {
 }
 
 fit_cox_and_forest <- function(dat) {
-  # Dual-timescale Cox PH + sex stratification + BMI sensitivity
-  f_base <- survival::coxph(
+  # Dual-timescale Cox PH + sex stratification + separate BMI sensitivity (NB4:119,246)
+  f_primary <- survival::coxph(
+    survival::Surv(fu_time, ind_inc_cvd) ~ overall_activity_quarters + age_entry_years + strata(sex),
+    data = dat
+  )
+  f_bmi_sens <- survival::coxph(
     survival::Surv(fu_time, ind_inc_cvd) ~ overall_activity_quarters + age_entry_years + strata(sex) + BMI,
     data = dat
   )
@@ -744,10 +759,15 @@ fit_cox_and_forest <- function(dat) {
     survival::Surv(age_entry_days, age_exit_days, ind_inc_cvd) ~ overall_activity_quarters + strata(sex),
     data = dat
   )
-  ph_check <- survival::cox.zph(f_base)
-  est <- exp(cbind(HR = stats::coef(f_base), stats::confint(f_base)))
+  ph_check <- survival::cox.zph(f_primary)
+  est_primary <- exp(cbind(HR = stats::coef(f_primary), stats::confint(f_primary)))
+  est_bmi <- exp(cbind(HR = stats::coef(f_bmi_sens), stats::confint(f_bmi_sens)))
   df_plot <- data.frame(
-    term = rownames(est), HR = est[, 1], lo = est[, 2], hi = est[, 3], stringsAsFactors = FALSE
+    term = rownames(est_primary),
+    HR = est_primary[, 1],
+    lo = est_primary[, 2],
+    hi = est_primary[, 3],
+    stringsAsFactors = FALSE
   )
   p_forest <- ggplot2::ggplot(df_plot, ggplot2::aes(x = HR, y = term)) +
     ggplot2::geom_vline(xintercept = 1, linewidth = 0.8) +                # Modern linewidth= (E-P1-06)
@@ -755,7 +775,15 @@ fit_cox_and_forest <- function(dat) {
     ggplot2::geom_point(size = 3.5, shape = 15) +
     ggplot2::scale_x_continuous(trans = "log") +
     ggplot2::theme_classic()
-  list(model_fu = f_base, model_age = f_age, ph_check = ph_check, forest = p_forest)
+  list(
+    model_primary = f_primary,
+    model_bmi_sens = f_bmi_sens,
+    model_age = f_age,
+    ph_check = ph_check,
+    hr_primary = est_primary,
+    hr_bmi_sens = est_bmi,
+    forest = p_forest
+  )
 }
 ```
 
@@ -795,4 +823,4 @@ fit_cox_and_forest <- function(dat) {
 - **`rap_wearables` (`E-P2-04`):** *Copyright © 2022, University of Oxford* — **Academic Use Licence** (non-commercial academic/scholarly research only; attribution and Copyright Notice required wherever reproduced).
 
 ### D. Verification Environment Note
-- **Offline VM constraint:** `Rscript`, `pyspark`, `dxdata`, and third-party Python/R libraries are not installed (`pip`/`apt` disabled). Every numerical result in Worked Examples `28.0`–`28.4` and `Q1`–`Q10`, plus the full parse of `artificial_hes_apc_0102.csv`, the 8 `C4M3/*.Rmd` ZIP-tail offsets, and the 3 `COVID-MS` SHA-256 mismatches, was verified in pure Python 3.12 stdlib (`/tmp/m28_verify/verify_m28.py`). Python lab blocks passed `ast.parse` and `py_compile`; R lab blocks were statically audited for balanced brackets and zero banned/deprecated APIs. Runtime execution of R and PySpark code is tagged **`[RUNTIME UNVERIFIED — offline VM]`**.
+- **Offline VM constraint:** `Rscript`, `pyspark`, `dxdata`, and third-party Python/R libraries are not installed (`pip`/`apt` disabled). Every numerical result in Worked Examples `28.0`–`28.4` and `Q1`–`Q10`, plus the full parse of `artificial_hes_apc_0102.csv`, the 8 `C4M3/*.Rmd` ZIP-tail offsets, and the 3 `COVID-MS` SHA-256 mismatches, was verified in pure Python 3.12 stdlib against shallow clones of the two `M28` source repositories. Python lab blocks passed `ast.parse` and `py_compile`; R lab blocks were statically audited for balanced brackets and zero banned/deprecated APIs. Runtime execution of R and PySpark code is tagged **`[RUNTIME UNVERIFIED — offline VM]`**.
